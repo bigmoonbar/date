@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0e2922">
+<title>聖誕邀約</title>
+<style>
+:root{
+  --pine-deep:#091d17;
+  --pine:#12372e;
+  --pine-light:#1d5141;
+  --red-deep:#6f1d28;
+  --red:#b8323c;
+  --red-bright:#cf3f4a;
+  --cream:#fff8ea;
+  --cream-soft:#f5ebd6;
+  --gold:#e8c77b;
+  --gold-deep:#c49a45;
+  --gold-soft:#f6e4b5;
+  --ink:#22312b;
+  --ink-muted:#5f6f67;
+  --line:#e3dac7;
+  --shadow:0 26px 80px rgba(0,0,0,.46);
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;padding:0}
+
+body{
+  background:
+    radial-gradient(circle at 12% 10%,rgba(45,104,82,.65) 0%,transparent 34%),
+    radial-gradient(circle at 88% 18%,rgba(128,36,49,.58) 0%,transparent 32%),
+    radial-gradient(circle at 50% 100%,rgba(196,154,69,.18) 0%,transparent 40%),
+    linear-gradient(160deg,#081914 0%,#0f2d25 52%,#141f22 100%);
+  color:var(--cream);
+  font-family:ui-sans-serif,system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  overflow:hidden;
+  user-select:none;
+}
+
+input,textarea,.copy-preview{user-select:text}
+
+/* Snowfall Canvas + subtle CSS depth layer */
+.snow-css{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:1;
+  opacity:.35;
+  background-image:
+    radial-gradient(2px 2px at 24px 36px,#fff 95%,transparent),
+    radial-gradient(1.5px 1.5px at 96px 128px,#fff8e0 95%,transparent),
+    radial-gradient(2px 2px at 172px 72px,#fff 95%,transparent),
+    radial-gradient(1px 1px at 64px 180px,#fff 95%,transparent);
+  background-size:210px 210px;
+  animation:snowDrift 20s linear infinite;
+}
+@keyframes snowDrift{
+  from{background-position:0 0}
+  to{background-position:42px 420px}
+}
+#snowCanvas{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:2;
+}
+#confettiCanvas{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:50;
+}
+
+/* Main Deck Layout */
+.app{
+  position:relative;
+  z-index:5;
+  height:100dvh;
+  max-width:720px;
+  margin:0 auto;
+  padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+/* Top Presentation Chrome */
+.topbar{
+  flex:0 0 auto;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.topbar-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:0 2px;
+}
+.slide-meta{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+.slide-count{
+  font-family:Georgia,"Noto Serif TC",serif;
+  font-size:.95rem;
+  font-weight:700;
+  letter-spacing:.12em;
+  color:var(--gold);
+  white-space:nowrap;
+}
+.slide-sep{color:rgba(232,199,123,.4)}
+.slide-label{
+  font-size:.82rem;
+  letter-spacing:.08em;
+  color:rgba(255,248,234,.85);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.deck-status{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:.75rem;
+  color:var(--gold-soft);
+  padding:4px 10px;
+  border-radius:999px;
+  border:1px solid rgba(232,199,123,.32);
+  background:rgba(255,255,255,.06);
+  white-space:nowrap;
+}
+.progress-track{
+  width:100%;
+  height:5px;
+  background:rgba(255,248,234,.14);
+  border-radius:999px;
+  overflow:hidden;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.3);
+}
+.progress-fill{
+  height:100%;
+  width:11.11%;
+  border-radius:999px;
+  background:linear-gradient(90deg,var(--red-bright),var(--gold),#fff2cc);
+  transition:width .45s cubic-bezier(.22,1,.36,1);
+  box-shadow:0 0 12px rgba(232,199,123,.55);
+}
+.dots{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding-top:1px;
+}
+.dot{
+  appearance:none;
+  border:0;
+  padding:0;
+  width:8px;
+  height:8px;
+  border-radius:999px;
+  background:rgba(255,248,234,.26);
+  cursor:pointer;
+  transition:all .28s ease;
+  position:relative;
+}
+.dot:hover{background:rgba(232,199,123,.65)}
+.dot.filled{background:rgba(138,216,174,.7)}
+.dot.active{
+  width:24px;
+  background:var(--gold);
+  box-shadow:0 0 10px rgba(232,199,123,.55);
+}
+.dot.active.filled{background:var(--gold)}
+
+/* Slide Stage */
+.stage{
+  flex:1 1 auto;
+  min-height:0;
+  position:relative;
+  display:flex;
+  align-items:stretch;
+  justify-content:center;
+}
+.slide{
+  position:absolute;
+  inset:0;
+  display:none;
+  flex-direction:column;
+  justify-content:center;
+  opacity:0;
+  pointer-events:none;
+}
+.slide.active{
+  display:flex;
+  opacity:1;
+  pointer-events:auto;
+  animation:slideInNext .42s cubic-bezier(.22,1,.36,1) both;
+}
+.slide.active.dir-prev{
+  animation:slideInPrev .42s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes slideInNext{
+  from{opacity:0;transform:translateX(36px) scale(.985)}
+  to{opacity:1;transform:translateX(0) scale(1)}
+}
+@keyframes slideInPrev{
+  from{opacity:0;transform:translateX(-36px) scale(.985)}
+  to{opacity:1;transform:translateX(0) scale(1)}
+}
+
+/* Base Card */
+.card{
+  position:relative;
+  width:100%;
+  max-height:100%;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  background:var(--cream);
+  color:var(--ink);
+  border-radius:26px;
+  padding:clamp(20px,4.2vw,34px);
+  box-shadow:var(--shadow);
+  border:1px solid rgba(232,199,123,.55);
+}
+.card::-webkit-scrollbar{width:5px}
+.card::-webkit-scrollbar-thumb{background:rgba(18,55,46,.18);border-radius:99px}
+
+/* Double-line editorial frame inside cards */
+.card::before{
+  content:"";
+  position:absolute;
+  inset:9px;
+  border-radius:19px;
+  border:1px solid rgba(196,154,69,.28);
+  pointer-events:none;
+}
+
+/* Cover Slide — Red & Green Elegant Holiday Invitation */
+.card.cover{
+  background:
+    radial-gradient(circle at 50% 0%,rgba(232,199,123,.18) 0%,transparent 48%),
+    radial-gradient(circle at 12% 88%,rgba(184,50,60,.45) 0%,transparent 42%),
+    radial-gradient(circle at 88% 88%,rgba(184,50,60,.36) 0%,transparent 38%),
+    linear-gradient(155deg,#123d31 0%,#0f3027 50%,#2d1b20 100%);
+  color:var(--cream);
+  border:1.5px solid rgba(232,199,123,.72);
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:clamp(28px,5.5vw,48px) clamp(20px,5vw,38px);
+}
+.card.cover::before{
+  inset:12px;
+  border:1.5px solid rgba(232,199,123,.48);
+  border-radius:18px;
+}
+.card.cover::after{
+  content:"";
+  position:absolute;
+  inset:17px;
+  border:1px dashed rgba(232,199,123,.26);
+  border-radius:14px;
+  pointer-events:none;
+}
+.cover-ornament{
+  width:min(200px,56%);
+  height:auto;
+  margin-bottom:6px;
+  filter:drop-shadow(0 4px 14px rgba(0,0,0,.35));
+}
+.cover-eyebrow{
+  font-size:.76rem;
+  letter-spacing:.28em;
+  text-transform:uppercase;
+  color:var(--gold);
+  font-weight:700;
+  margin:4px 0 12px;
+}
+.cover h1{
+  font-family:Georgia,"Noto Serif TC","Songti TC","PMingLiU",serif;
+  font-size:clamp(2.05rem,7.2vw,3.35rem);
+  line-height:1.22;
+  margin:0;
+  color:#fff6e2;
+  letter-spacing:.03em;
+  text-shadow:0 4px 20px rgba(0,0,0,.35);
+}
+.cover-divider{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:14px auto;
+  color:var(--gold);
+  font-size:.95rem;
+}
+.cover-divider span{
+  display:block;
+  width:46px;
+  height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+}
+.cover-sub{
+  font-size:clamp(.96rem,3vw,1.08rem);
+  color:#efe5d0;
+  margin:0 0 18px;
+  line-height:1.65;
+}
+.date-ribbon{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  padding:10px 20px;
+  border-radius:999px;
+  background:linear-gradient(135deg,rgba(184,50,60,.88),rgba(130,30,39,.92));
+  border:1px solid rgba(246,228,181,.75);
+  color:#fff6e4;
+  font-weight:700;
+  font-size:.94rem;
+  letter-spacing:.04em;
+  box-shadow:0 8px 24px rgba(0,0,0,.28);
+}
+.cover-hint{
+  font-size:.82rem;
+  color:rgba(245,235,214,.74);
+  margin:18px 0 22px;
+  line-height:1.6;
+  max-width:340px;
+}
+.cover-cta{
+  appearance:none;
+  border:1px solid rgba(255,246,226,.7);
+  border-radius:999px;
+  padding:14px 32px;
+  background:linear-gradient(135deg,#f0d592 0%,#d7ae58 100%);
+  color:#172b24;
+  font:inherit;
+  font-weight:800;
+  font-size:1rem;
+  letter-spacing:.05em;
+  cursor:pointer;
+  box-shadow:0 12px 28px rgba(0,0,0,.32);
+  transition:transform .2s ease,filter .2s ease;
+}
+.cover-cta:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.cover-cta:active{transform:translateY(0)}
+
+/* Inner Slide Header Elements */
+.step-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  font-size:.76rem;
+  font-weight:800;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--red);
+  background:rgba(184,50,60,.09);
+  border:1px solid rgba(184,50,60,.2);
+  padding:5px 12px;
+  border-radius:999px;
+  margin-bottom:10px;
+}
+.step-kicker.pine{
+  color:var(--pine);
+  background:rgba(18,55,46,.08);
+  border-color:rgba(18,55,46,.2);
+}
+.card h2{
+  font-family:Georgia,"Noto Serif TC","Songti TC","PMingLiU",serif;
+  font-size:clamp(1.48rem,4.6vw,2rem);
+  margin:0 0 6px;
+  color:var(--pine);
+  line-height:1.25;
+}
+.card-desc{
+  margin:0 0 18px;
+  font-size:.92rem;
+  line-height:1.6;
+  color:var(--ink-muted);
+}
+
+/* Slide 02: Time Selector Grid */
+.time-groups{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+.time-group-label{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:.78rem;
+  font-weight:700;
+  color:var(--gold-deep);
+  letter-spacing:.08em;
+  margin-bottom:8px;
+}
+.time-group-label::after{
+  content:"";
+  flex:1;
+  height:1px;
+  background:rgba(196,154,69,.28);
+}
+.time-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:9px;
+}
+.time-btn{
+  appearance:none;
+  border:1.5px solid #dfd7c5;
+  background:#fff;
+  color:var(--ink);
+  border-radius:14px;
+  padding:13px 6px;
+  font:inherit;
+  font-size:1rem;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  cursor:pointer;
+  transition:all .2s ease;
+  box-shadow:0 2px 6px rgba(18,55,46,.04);
+}
+.time-btn:hover{
+  border-color:var(--pine-light);
+  transform:translateY(-1px);
+  background:#f7faf7;
+}
+.time-btn.selected{
+  background:linear-gradient(145deg,var(--pine),#1e5947);
+  border-color:var(--gold);
+  color:#fff8ea;
+  box-shadow:0 8px 18px rgba(18,55,46,.28),0 0 0 2px rgba(232,199,123,.4);
+  transform:translateY(-1px);
+}
+.inline-feedback{
+  margin-top:16px;
+  padding:11px 14px;
+  border-radius:12px;
+  background:#f2eee2;
+  border:1px solid #e2d9c5;
+  font-size:.86rem;
+  color:var(--ink-muted);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.inline-feedback.ok{
+  background:#e7f2eb;
+  border-color:#b8d7c3;
+  color:var(--pine);
+  font-weight:700;
+}
+.clear-link{
+  appearance:none;
+  border:0;
+  background:none;
+  color:var(--red);
+  font:inherit;
+  font-size:.8rem;
+  font-weight:700;
+  cursor:pointer;
+  padding:2px 4px;
+  text-decoration:underline;
+  white-space:nowrap;
+}
+
+/* Slides 03-07: Activity Presentation Cards */
+.activity-banner{
+  position:relative;
+  border-radius:18px;
+  padding:20px 18px;
+  margin-bottom:18px;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  color:#fff8eb;
+  overflow:hidden;
+  box-shadow:0 12px 26px rgba(16,32,26,.18);
+}
+.activity-banner::after{
+  content:"";
+  position:absolute;
+  right:-24px;
+  top:-28px;
+  width:130px;
+  height:130px;
+  border-radius:50%;
+  background:rgba(255,255,255,.08);
+  pointer-events:none;
+}
+.banner-conan{background:linear-gradient(135deg,#192841 0%,#284166 55%,#4b2535 100%)}
+.banner-market{background:linear-gradient(135deg,#6f1d28 0%,#9e2b36 52%,#1c4c3e 100%)}
+.banner-skate{background:linear-gradient(135deg,#1e4554 0%,#2f6b7d 58%,#163c35 100%)}
+.banner-lala{background:linear-gradient(135deg,#25224c 0%,#4f3363 55%,#8b5c34 100%)}
+.banner-bball{background:linear-gradient(135deg,#5a221d 0%,#9e3b24 55%,#1b3c33 100%)}
+
+.banner-icon{
+  flex:0 0 auto;
+  width:66px;
+  height:66px;
+  border-radius:18px;
+  display:grid;
+  place-items:center;
+  font-size:2.15rem;
+  background:rgba(255,255,255,.15);
+  border:1px solid rgba(255,248,234,.28);
+  backdrop-filter:blur(4px);
+}
+.banner-text h2{
+  color:#fff6e2;
+  margin:0 0 4px;
+  font-size:clamp(1.32rem,4.5vw,1.72rem);
+}
+.banner-text p{
+  margin:0;
+  font-size:.9rem;
+  color:rgba(255,248,234,.88);
+  line-height:1.5;
+}
+
+.choice-label{
+  font-size:.82rem;
+  font-weight:700;
+  color:var(--ink-muted);
+  margin:0 0 10px;
+  letter-spacing:.04em;
+}
+.choice-list{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:11px;
+}
+.choice-list.two-col{
+  grid-template-columns:repeat(2,1fr);
+}
+.activity-choice{
+  appearance:none;
+  width:100%;
+  text-align:left;
+  border:1.5px solid #ddd4c2;
+  background:#fff;
+  color:var(--ink);
+  border-radius:16px;
+  padding:15px 16px;
+  font:inherit;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  transition:all .22s ease;
+  box-shadow:0 3px 10px rgba(18,55,46,.04);
+}
+.activity-choice:hover{
+  border-color:var(--pine-light);
+  transform:translateY(-1px);
+  background:#f8fbf8;
+}
+.choice-main{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.choice-title{
+  font-size:1.02rem;
+  font-weight:800;
+  color:var(--pine);
+}
+.choice-sub{
+  font-size:.8rem;
+  color:var(--ink-muted);
+}
+.choice-radio{
+  flex:0 0 auto;
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  border:2px solid #c9c0ac;
+  display:grid;
+  place-items:center;
+  font-size:.82rem;
+  color:transparent;
+  transition:all .2s ease;
+}
+.activity-choice.selected{
+  background:linear-gradient(135deg,#133d32,#1d5646);
+  border-color:var(--gold);
+  box-shadow:0 10px 22px rgba(18,55,46,.24),0 0 0 2px rgba(232,199,123,.38);
+}
+.activity-choice.selected .choice-title{color:#fff7e6}
+.activity-choice.selected .choice-sub{color:rgba(255,248,234,.8)}
+.activity-choice.selected .choice-radio{
+  background:var(--gold);
+  border-color:var(--gold);
+  color:#153129;
+  font-weight:900;
+}
+
+.activity-current{
+  margin-top:16px;
+  padding:11px 14px;
+  border-radius:12px;
+  background:#f3efe3;
+  border:1px dashed #d6cab2;
+  font-size:.83rem;
+  color:var(--ink-muted);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.activity-current.has-pick{
+  background:#e9f2ec;
+  border-style:solid;
+  border-color:#b7d5c1;
+  color:var(--pine);
+}
+.activity-current strong{font-weight:800}
+.skip-note{
+  margin:10px 2px 0;
+  font-size:.78rem;
+  color:#849088;
+  text-align:center;
+}
+
+/* Showcase (view-only) + Pick-two slide */
+.info-card{
+  border:1.5px solid #ddd4c2;background:#fff;border-radius:16px;
+  padding:14px 16px;display:flex;flex-direction:column;gap:3px;
+  box-shadow:0 3px 10px rgba(18,55,46,.04);
+}
+.pick-count{font-size:.86rem;font-weight:800;color:var(--red);margin:0 0 12px;letter-spacing:.04em}
+.pick-list{display:flex;flex-direction:column;gap:11px}
+.pick-item .activity-choice{justify-content:flex-start}
+.pick-item .choice-main{flex:1 1 auto}
+.pick-icon{flex:0 0 auto;font-size:1.6rem;width:34px;text-align:center}
+.venue-row{
+  margin:8px 4px 2px;padding:10px 12px;border-radius:12px;
+  background:#f3efe3;border:1px dashed #d6cab2;
+}
+.venue-row.need{border-color:rgba(184,50,60,.45);background:rgba(184,50,60,.05)}
+.venue-label{font-size:.78rem;font-weight:700;color:var(--ink-muted);margin-bottom:8px}
+.act-list{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+
+/* Slide 08: Night Market */
+.market-hero{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:16px;
+  border-radius:16px;
+  background:linear-gradient(135deg,#202736,#4a2531);
+  color:#fff6e2;
+  margin-bottom:18px;
+}
+.market-hero .moon{
+  font-size:2.2rem;
+  flex:0 0 auto;
+}
+.market-hero h2{
+  color:#fff6e2;
+  margin:0 0 3px;
+  font-size:1.38rem;
+}
+.market-hero p{
+  margin:0;
+  font-size:.86rem;
+  color:rgba(255,248,234,.84);
+}
+.market-input-wrap label{
+  display:block;
+  font-size:.85rem;
+  font-weight:700;
+  color:var(--pine);
+  margin-bottom:8px;
+}
+.market-input{
+  width:100%;
+  padding:15px 16px;
+  border-radius:14px;
+  border:1.8px solid #d7ceb9;
+  background:#fff;
+  font:inherit;
+  font-size:1.02rem;
+  color:var(--ink);
+  outline:none;
+  transition:border-color .2s ease,box-shadow .2s ease;
+}
+.market-input:focus{
+  border-color:var(--pine-light);
+  box-shadow:0 0 0 4px rgba(29,81,65,.12);
+}
+.market-meta{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:8px;
+  font-size:.8rem;
+  color:var(--ink-muted);
+}
+.quick-chips-label{
+  font-size:.78rem;
+  font-weight:700;
+  color:var(--ink-muted);
+  margin:18px 0 9px;
+}
+.quick-chips{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.chip{
+  appearance:none;
+  border:1px solid #d8ceba;
+  background:#fffdf8;
+  color:var(--pine);
+  padding:8px 14px;
+  border-radius:999px;
+  font:inherit;
+  font-size:.85rem;
+  font-weight:600;
+  cursor:pointer;
+  transition:all .18s ease;
+}
+.chip:hover{
+  border-color:var(--gold-deep);
+  background:#f8efd8;
+}
+.chip.active{
+  background:var(--pine);
+  border-color:var(--pine);
+  color:#fff8ea;
+}
+
+/* Slide 09: Final Summary & Confirm */
+.summary-ticket{
+  border-radius:18px;
+  border:1.5px solid rgba(196,154,69,.5);
+  background:#fffdf7;
+  overflow:hidden;
+  margin:14px 0 16px;
+  box-shadow:0 8px 22px rgba(18,55,46,.07);
+}
+.ticket-head{
+  background:linear-gradient(135deg,var(--pine),#1e5242);
+  color:var(--gold-soft);
+  padding:12px 16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:.82rem;
+  font-weight:700;
+  letter-spacing:.1em;
+}
+.ticket-rows{
+  padding:6px 16px;
+}
+.ticket-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:13px 0;
+  border-bottom:1px dashed #e2d8c3;
+}
+.ticket-row:last-child{border-bottom:0}
+.ticket-key{
+  font-size:.84rem;
+  font-weight:700;
+  color:var(--ink-muted);
+  white-space:nowrap;
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+.ticket-val{
+  text-align:right;
+  font-size:.96rem;
+  font-weight:800;
+  color:var(--pine);
+  display:flex;
+  align-items:center;
+  gap:8px;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+}
+.ticket-val.missing{
+  color:var(--red);
+  font-weight:700;
+}
+.edit-btn{
+  appearance:none;
+  border:1px solid #dfd4bc;
+  background:#f7f2e6;
+  color:var(--pine);
+  border-radius:999px;
+  font:inherit;
+  font-size:.74rem;
+  font-weight:700;
+  padding:4px 10px;
+  cursor:pointer;
+  transition:background .15s ease;
+}
+.edit-btn:hover{background:#ece3cd}
+.edit-btn.warn{
+  border-color:rgba(184,50,60,.4);
+  background:rgba(184,50,60,.08);
+  color:var(--red);
+}
+
+.confirm-btn{
+  appearance:none;
+  width:100%;
+  border:0;
+  border-radius:14px;
+  padding:15px 18px;
+  background:linear-gradient(135deg,var(--red) 0%,#92232c 100%);
+  color:#fff8ea;
+  font:inherit;
+  font-weight:800;
+  font-size:1.02rem;
+  letter-spacing:.03em;
+  cursor:pointer;
+  box-shadow:0 10px 24px rgba(184,50,60,.28);
+  transition:transform .18s ease,filter .18s ease;
+}
+.confirm-btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.confirm-btn:active{transform:translateY(0)}
+
+.missing-alert{
+  display:none;
+  margin-top:12px;
+  padding:11px 14px;
+  border-radius:12px;
+  background:rgba(184,50,60,.09);
+  border:1px solid rgba(184,50,60,.3);
+  color:#8f222a;
+  font-size:.86rem;
+  line-height:1.55;
+}
+.missing-alert.show{display:block}
+
+.result-box{
+  display:none;
+  margin-top:16px;
+  padding:16px;
+  border-radius:16px;
+  background:#eaf3ed;
+  border:1.5px solid #a8cfb4;
+  animation:fadeUp .35s ease both;
+}
+.result-box.show{display:block}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.result-box h3{
+  margin:0 0 8px;
+  color:var(--pine);
+  font-size:1rem;
+}
+.copy-preview{
+  background:#fff;
+  border:1px solid #d2e2d6;
+  border-radius:12px;
+  padding:12px 13px;
+  font-size:.86rem;
+  line-height:1.68;
+  color:var(--ink);
+  white-space:pre-line;
+  margin-bottom:12px;
+}
+.result-actions{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.copy-btn{
+  flex:1 1 180px;
+  appearance:none;
+  border:0;
+  border-radius:12px;
+  padding:12px 16px;
+  background:linear-gradient(135deg,var(--pine),#1e5947);
+  color:#fff8ea;
+  font:inherit;
+  font-weight:800;
+  font-size:.94rem;
+  cursor:pointer;
+  transition:all .18s ease;
+}
+.copy-btn:hover{filter:brightness(1.08)}
+.copy-btn.copied{
+  background:linear-gradient(135deg,#2d7a4f,#23613e);
+}
+.reset-btn{
+  appearance:none;
+  border:1px solid #c9d5cc;
+  background:#fff;
+  color:var(--ink-muted);
+  border-radius:12px;
+  padding:12px 14px;
+  font:inherit;
+  font-size:.86rem;
+  font-weight:700;
+  cursor:pointer;
+}
+.reset-btn:hover{background:#f5f2ea;color:var(--ink)}
+
+/* Bottom Deck Controls */
+.bottom-nav{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.nav-btn{
+  appearance:none;
+  border:1px solid rgba(232,199,123,.45);
+  background:rgba(255,248,234,.1);
+  backdrop-filter:blur(8px);
+  color:var(--cream);
+  border-radius:999px;
+  padding:11px 18px;
+  font:inherit;
+  font-size:.9rem;
+  font-weight:700;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  transition:all .2s ease;
+  white-space:nowrap;
+}
+.nav-btn:hover:not(:disabled){
+  background:rgba(255,248,234,.2);
+  border-color:var(--gold);
+}
+.nav-btn.primary{
+  background:linear-gradient(135deg,#f0d490,#d1a54a);
+  border-color:rgba(255,246,226,.7);
+  color:#152c24;
+  box-shadow:0 6px 18px rgba(0,0,0,.28);
+}
+.nav-btn.primary:hover:not(:disabled){
+  filter:brightness(1.06);
+  transform:translateY(-1px);
+}
+.nav-btn:disabled{
+  opacity:.3;
+  cursor:default;
+}
+.swipe-hint{
+  font-size:.74rem;
+  color:rgba(245,235,214,.62);
+  text-align:center;
+  letter-spacing:.04em;
+  flex:1 1 auto;
+}
+
+/* Toast Notification */
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:86px;
+  transform:translateX(-50%) translateY(16px);
+  z-index:60;
+  background:rgba(15,44,36,.95);
+  border:1px solid rgba(232,199,123,.65);
+  color:#fff6e2;
+  padding:9px 18px;
+  border-radius:999px;
+  font-size:.84rem;
+  font-weight:700;
+  box-shadow:0 12px 30px rgba(0,0,0,.38);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .24s ease,transform .24s ease;
+  max-width:calc(100vw - 32px);
+  text-align:center;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.toast.show{
+  opacity:1;
+  transform:translateX(-50%) translateY(0);
+}
+
+/* Responsive Tweaks */
+@media(max-width:520px){
+  .app{padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));gap:9px}
+  .card{border-radius:22px;padding:18px 16px}
+  .card::before{inset:7px;border-radius:16px}
+  .card.cover::before{inset:9px}
+  .card.cover::after{inset:14px}
+  .time-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+  .time-btn{padding:11px 4px;font-size:.94rem}
+  .choice-list.two-col{grid-template-columns:1fr}
+  .banner-icon{width:54px;height:54px;font-size:1.75rem;border-radius:14px}
+  .activity-banner{padding:15px 14px;gap:12px}
+  .nav-btn{padding:10px 14px;font-size:.86rem}
+  .swipe-hint{font-size:.68rem}
+  .deck-status{display:none}
+  .ticket-row{flex-direction:column;align-items:flex-start;gap:5px}
+  .ticket-val{justify-content:flex-start;text-align:left}
+  .act-list{align-items:flex-start}
+}
+@media(max-height:660px){
+  .card.cover{padding:22px 18px;justify-content:flex-start}
+  .cover-ornament{width:130px;margin-bottom:2px}
+  .cover-hint{margin:10px 0 14px}
+  .activity-banner{padding:14px;margin-bottom:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  .snow-css,#snowCanvas{animation:none!important}
+  .slide.active{animation:none!important}
+  .progress-fill{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="snow-css" aria-hidden="true"></div>
+<canvas id="snowCanvas" aria-hidden="true"></canvas>
+<canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+<div class="app">
+  <!-- Top Progress & Slide Counter -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="slide-meta">
+        <span class="slide-count" id="slideCount">01 / 10</span>
+        <span class="slide-sep">|</span>
+        <span class="slide-label" id="slideLabel">聖誕邀請函</span>
+      </div>
+      <div class="deck-status" id="deckStatus">12.19（六）聖誕出遊</div>
+    </div>
+    <div class="progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1" id="progressBar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <nav class="dots" id="dots" aria-label="簡報頁面導覽"></nav>
+  </header>
+
+  <!-- Slide Stage (one topic per page) -->
+  <main class="stage" id="stage">
+
+    <!-- 01: 聖誕邀請函封面 -->
+    <section class="slide active" data-step="0" data-label="聖誕邀請函">
+      <div class="card cover">
+        <!-- Inline SVG Red & Green Holiday Holly Ornament -->
+        <svg class="cover-ornament" viewBox="0 0 240 68" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 36H84" stroke="#e8c77b" stroke-width="1.2" stroke-linecap="round" opacity=".75"/>
+          <path d="M156 36H228" stroke="#e8c77b" stroke-width="1.2" stroke-linecap="round" opacity=".75"/>
+          <!-- Holly leaves -->
+          <path d="M118 36C106 24 88 22 76 28C86 38 96 44 118 36Z" fill="#236b52" stroke="#e8c77b" stroke-width="1"/>
+          <path d="M122 36C134 24 152 22 164 28C154 38 144 44 122 36Z" fill="#1e5c47" stroke="#e8c77b" stroke-width="1"/>
+          <path d="M116 38C104 44 96 52 94 60C106 58 114 48 116 38Z" fill="#1a4e3c" stroke="#e8c77b" stroke-width=".9"/>
+          <path d="M124 38C136 44 144 52 146 60C134 58 126 48 124 38Z" fill="#236b52" stroke="#e8c77b" stroke-width=".9"/>
+          <!-- Red berries -->
+          <circle cx="120" cy="34" r="6.5" fill="#c93640" stroke="#f6e4b5" stroke-width="1.1"/>
+          <circle cx="111.5" cy="40" r="5" fill="#b32a35" stroke="#f6e4b5" stroke-width="1"/>
+          <circle cx="128.5" cy="40" r="5" fill="#d9424c" stroke="#f6e4b5" stroke-width="1"/>
+          <circle cx="118" cy="32" r="1.5" fill="#ffd9dc"/>
+          <!-- Top Star -->
+          <path d="M120 4L122.4 11.2L129.6 13.6L122.4 16L120 23.2L117.6 16L110.4 13.6L117.6 11.2L120 4Z" fill="#f0d592"/>
+          <circle cx="52" cy="36" r="2.2" fill="#e8c77b"/>
+          <circle cx="188" cy="36" r="2.2" fill="#e8c77b"/>
+        </svg>
+
+        <div class="cover-eyebrow">A Little Christmas Invitation</div>
+        <h1>今年聖誕，<br>一起出去玩嗎？</h1>
+        <div class="cover-divider"><span></span>✦ ❄ ✦<span></span></div>
+        <p class="cover-sub">想和你一起過個有趣的冬日 🎄<br>行程由你決定，像翻閱卡片一樣慢慢挑選吧</p>
+        <div class="date-ribbon">📅 2026 年 12 月 19 日（六）</div>
+	<p> </p>
+        <button class="cover-cta" type="button" id="startBtn">翻開邀請函 →</button>
+      </div>
+    </section>
+
+    <!-- 02: 決定出門時間 -->
+    <section class="slide" data-step="1" data-label="決定出門時間">
+      <div class="card">
+        <div class="step-kicker pine">02 · 出門時間</div>
+        <h2>想幾點出發？</h2>
+        <p class="card-desc">每半小時一個選項，從 08:00 到 13:00，選一個你最舒服的集合時間～</p>
+
+        <div class="time-groups">
+          <div>
+            <div class="time-group-label">早鳥晨間時段</div>
+            <div class="time-grid" id="timeGridMorning"></div>
+          </div>
+          <div>
+            <div class="time-group-label">悠閒上午時段</div>
+            <div class="time-grid" id="timeGridMid"></div>
+          </div>
+          <div>
+            <div class="time-group-label">中午剛剛好</div>
+            <div class="time-grid" id="timeGridNoon"></div>
+          </div>
+        </div>
+
+        <div class="inline-feedback" id="timeFeedback">
+          <span id="timeFeedbackText">尚未選擇出門時間（點一下就能選好）</span>
+          <button type="button" class="clear-link" id="clearTimeBtn" hidden>清除</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03: 柯南電影（僅瀏覽） -->
+    <section class="slide" data-step="2" data-label="柯南電影">
+      <div class="card">
+        <div class="step-kicker">03 · 活動提案 1 / 5</div>
+        <div class="activity-banner banner-conan">
+          <div class="banner-icon">🎬</div>
+          <div class="banner-text">
+            <h2>看柯南電影</h2>
+            <p>一起進戲院解謎！在大銀幕來場精彩的推理時光</p>
+          </div>
+        </div>
+        <p class="choice-label">可以挑的影城：</p>
+        <div class="choice-list two-col">
+          <div class="info-card"><span class="choice-title">威秀影城</span><span class="choice-sub">柯南電影場次好安排</span></div>
+          <div class="info-card"><span class="choice-title">國賓影城</span><span class="choice-sub">舒舒服服進場看片</span></div>
+        </div>
+        <p class="skip-note">先看看就好，五個都看完再一起選 →</p>
+      </div>
+    </section>
+
+    <!-- 04: 聖誕市集（僅瀏覽） -->
+    <section class="slide" data-step="3" data-label="聖誕市集">
+      <div class="card">
+        <div class="step-kicker">04 · 活動提案 2 / 5</div>
+        <div class="activity-banner banner-market">
+          <div class="banner-icon">🎄</div>
+          <div class="banner-text">
+            <h2>逛聖誕市集</h2>
+            <p>感受滿滿聖誕氣氛、拍拍照！順便挑點應景小物</p>
+          </div>
+        </div>
+        <p class="choice-label">目前規劃的地點：</p>
+        <div class="choice-list">
+          <div class="info-card"><span class="choice-title">台北華泰名品城</span><span class="choice-sub">聖誕造景、散步拍照超有氛圍</span></div>
+        </div>
+        <p class="skip-note">先看看就好，五個都看完再一起選 →</p>
+      </div>
+    </section>
+
+    <!-- 05: 溜冰（僅瀏覽） -->
+    <section class="slide" data-step="4" data-label="溜冰">
+      <div class="card">
+        <div class="step-kicker">05 · 活動提案 3 / 5</div>
+        <div class="activity-banner banner-skate">
+          <div class="banner-icon">⛸️</div>
+          <div class="banner-text">
+            <h2>一起去溜冰</h2>
+            <p>看看誰比較不會跌倒（笑）冬日限定的冰上挑戰</p>
+          </div>
+        </div>
+        <p class="choice-label">可以挑的冰場：</p>
+        <div class="choice-list two-col">
+          <div class="info-card"><span class="choice-title">台北小巨蛋</span><span class="choice-sub">經典室內冰上樂園</span></div>
+          <div class="info-card"><span class="choice-title">南港</span><span class="choice-sub">換個場地一起滑起來</span></div>
+        </div>
+        <p class="skip-note">先看看就好，五個都看完再一起選 →</p>
+      </div>
+    </section>
+
+    <!-- 06: La La Land 音樂會（僅瀏覽） -->
+    <section class="slide" data-step="5" data-label="La La Land 音樂會">
+      <div class="card">
+        <div class="step-kicker">06 · 活動提案 4 / 5</div>
+        <div class="activity-banner banner-lala">
+          <div class="banner-icon">🎹</div>
+          <div class="banner-text">
+            <h2>聽《La La Land》音樂會</h2>
+            <p>來一場浪漫的電影配樂時光 ✨ 沉浸在旋律與星光裡</p>
+          </div>
+        </div>
+        <p class="choice-label">現場演出內容：</p>
+        <div class="choice-list">
+          <div class="info-card"><span class="choice-title">《La La Land》現場電影配樂</span><span class="choice-sub">浪漫的旋律與星光</span></div>
+        </div>
+        <p class="skip-note">先看看就好，五個都看完再一起選 →</p>
+      </div>
+    </section>
+
+    <!-- 07: 籃球比賽（僅瀏覽） -->
+    <section class="slide" data-step="6" data-label="籃球比賽">
+      <div class="card">
+        <div class="step-kicker">07 · 活動提案 5 / 5</div>
+        <div class="activity-banner banner-bball">
+          <div class="banner-icon">🏀</div>
+          <div class="banner-text">
+            <h2>看一場籃球比賽</h2>
+            <p>一起進場感受熱血氣氛！大聲應援超舒壓</p>
+          </div>
+        </div>
+        <p class="choice-label">可以挑的主場：</p>
+        <div class="choice-list two-col">
+          <div class="info-card"><span class="choice-title">新莊</span><span class="choice-sub">進場感受球場熱度</span></div>
+          <div class="info-card"><span class="choice-title">台北</span><span class="choice-sub">熱血看球剛剛好</span></div>
+        </div>
+        <p class="skip-note">五個都看完了！下一頁一起挑兩個 →</p>
+      </div>
+    </section>
+
+    <!-- 08: 五選二 -->
+    <section class="slide" data-step="7" data-label="五選二">
+      <div class="card">
+        <div class="step-kicker">08 · 一起決定</div>
+        <h2>五個活動，挑兩個！</h2>
+        <p class="card-desc">點卡片就能選，最多選兩個；有多個地點的會再請你挑一個。</p>
+        <p class="pick-count" id="pickCount">已選 0 / 2</p>
+        <div class="pick-list" id="pickList"></div>
+        <div class="inline-feedback" id="pickFeedback"><span id="pickFeedbackText"></span></div>
+        <p class="skip-note">再點一次已選的卡片可以取消，隨時都能改主意～</p>
+      </div>
+    </section>
+
+    <!-- 08: 夜市選擇 -->
+    <section class="slide" data-step="8" data-label="夜市選擇">
+      <div class="card">
+        <div class="step-kicker pine">09 · 晚上收尾</div>
+        <div class="market-hero">
+          <div class="moon">🌙</div>
+          <div>
+            <h2>晚上用夜市收尾</h2>
+            <p>想吃什麼就去哪裡！夜市由你指定</p>
+          </div>
+        </div>
+
+        <div class="market-input-wrap">
+          <label for="marketInput">輸入你想逛的夜市名稱</label>
+          <input
+            id="marketInput"
+            class="market-input"
+            type="text"
+            maxlength="40"
+            placeholder="例如：饒河夜市、寧夏夜市"
+            autocomplete="off"
+          >
+          <div class="market-meta">
+            <span>最多 40 字，自由輸入即可</span>
+            <span id="marketCount">0 / 40</span>
+          </div>
+        </div>
+
+        <div class="quick-chips-label">或點選快速填入（也能再自行修改）：</div>
+        <div class="quick-chips" id="quickChips">
+          <button type="button" class="chip" data-market="饒河夜市">饒河夜市</button>
+          <button type="button" class="chip" data-market="寧夏夜市">寧夏夜市</button>
+          <button type="button" class="chip" data-market="士林夜市">士林夜市</button>
+          <button type="button" class="chip" data-market="師大夜市">師大夜市</button>
+          <button type="button" class="chip" data-market="臨江街夜市">臨江街夜市</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09: 最終確認 -->
+    <section class="slide" data-step="9" data-label="最終確認">
+      <div class="card">
+        <div class="step-kicker">10 · 最終確認</div>
+        <h2>🎅 我們的 12/19 聖誕行程</h2>
+        <p class="card-desc">確認一下出門時間、活動和夜市都沒問題，按下方按鈕就會自動把結果傳給我囉！</p>
+
+        <div class="summary-ticket">
+          <div class="ticket-head">
+            <span>CHRISTMAS INVITATION</span>
+            <span>2026.12.19 (SAT)</span>
+          </div>
+          <div class="ticket-rows">
+            <div class="ticket-row">
+              <span class="ticket-key">📅 日期</span>
+              <span class="ticket-val">2026 年 12 月 19 日（六）</span>
+            </div>
+            <div class="ticket-row">
+              <span class="ticket-key">⏰ 出門時間</span>
+              <span class="ticket-val" id="sumTime"></span>
+            </div>
+            <div class="ticket-row">
+              <span class="ticket-key">🎁 活動選擇</span>
+              <span class="ticket-val" id="sumActivity"></span>
+            </div>
+            <div class="ticket-row">
+              <span class="ticket-key">🌙 晚上夜市</span>
+              <span class="ticket-val" id="sumMarket"></span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="confirm-btn" id="confirmBtn">🎁 確認並產生邀請結果</button>
+        <div class="missing-alert" id="missingAlert" role="alert"></div>
+
+        <div class="result-box" id="resultBox" aria-live="polite">
+          <h3>✨ 太棒了！我們的聖誕約定完成</h3>
+          <div class="copy-preview" id="copyPreview"></div>
+          <p class="skip-note" id="sendStatus" style="text-align:left;margin:0 0 12px"></p>
+          <div class="result-actions">
+            <button type="button" class="copy-btn" id="copyBtn">複製邀約結果</button>
+            <button type="button" class="reset-btn" id="resetBtn">重新選擇</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Prev / Next Bar -->
+  <footer class="bottom-nav">
+    <button type="button" class="nav-btn" id="prevBtn">← 上一頁</button>
+    <div class="swipe-hint" id="swipeHint">← 左右滑動翻頁 →</div>
+    <button type="button" class="nav-btn primary" id="nextBtn">下一頁 →</button>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'xmas_invite_1219_v3';
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const TOTAL = slides.length;
+  const TIME_SLOTS = {
+    morning: ['08:00','08:30','09:00','09:30'],
+    mid:     ['10:00','10:30','11:00','11:30'],
+    noon:    ['12:00','12:30','13:00']
+  };
+
+  const MAX_PICK = 2;
+  const ACTS = [
+    { id:'conan',  icon:'🎬', title:'看柯南電影',           sub:'一起進戲院解謎',       venues:['威秀影城','國賓影城'] },
+    { id:'market', icon:'🎄', title:'逛聖誕市集',           sub:'聖誕氣氛拍拍照',       venues:['台北華泰名品城'] },
+    { id:'skate',  icon:'⛸️', title:'溜冰',                 sub:'冬日限定冰上挑戰',     venues:['台北小巨蛋','南港'] },
+    { id:'lala',   icon:'🎹', title:'聽《La La Land》音樂會', sub:'浪漫的電影配樂時光',   venues:[] },
+    { id:'bball',  icon:'🏀', title:'看籃球比賽',           sub:'熱血應援超舒壓',       venues:['新莊','台北'] }
+  ];
+
+  const state = {
+    step: 0,
+    time: '',
+    picks: {},
+    market: '',
+    confirmed: false
+  };
+
+  // Load saved state safely
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        if (typeof parsed.time === 'string') state.time = parsed.time;
+        if (parsed.picks && typeof parsed.picks === 'object') {
+          ACTS.forEach(a => {
+            if (Object.keys(state.picks).length >= MAX_PICK) return;
+            if (Object.prototype.hasOwnProperty.call(parsed.picks, a.id)) {
+              const v = parsed.picks[a.id];
+              state.picks[a.id] = a.venues.includes(v) ? v : (a.venues.length === 1 ? a.venues[0] : '');
+            }
+          });
+        }
+        if (typeof parsed.market === 'string') state.market = parsed.market.slice(0, 40);
+      }
+    }
+  } catch (e) {}
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        time: state.time,
+        picks: state.picks,
+        market: state.market
+      }));
+    } catch (e) {}
+  }
+
+  // DOM References
+  const slideCountEl = document.getElementById('slideCount');
+  const slideLabelEl = document.getElementById('slideLabel');
+  const progressBar = document.getElementById('progressBar');
+  const progressFill = document.getElementById('progressFill');
+  const dotsWrap = document.getElementById('dots');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const swipeHint = document.getElementById('swipeHint');
+  const stage = document.getElementById('stage');
+  const marketInput = document.getElementById('marketInput');
+  const marketCount = document.getElementById('marketCount');
+  const quickChips = Array.from(document.querySelectorAll('#quickChips .chip'));
+  const confirmBtn = document.getElementById('confirmBtn');
+  const missingAlert = document.getElementById('missingAlert');
+  const resultBox = document.getElementById('resultBox');
+  const copyPreview = document.getElementById('copyPreview');
+  const copyBtn = document.getElementById('copyBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const toastEl = document.getElementById('toast');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  // Build Progress Dots
+  const dotButtons = slides.map((s, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dot';
+    btn.setAttribute('aria-label', `前往第 ${idx + 1} 頁：${s.dataset.label}`);
+    btn.addEventListener('click', () => goTo(idx));
+    dotsWrap.appendChild(btn);
+    return btn;
+  });
+
+  // Build Time Slots
+  const timeButtons = [];
+  function buildTimeGroup(containerId, list) {
+    const box = document.getElementById(containerId);
+    list.forEach(t => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'time-btn';
+      btn.textContent = t;
+      btn.dataset.time = t;
+      btn.addEventListener('click', () => {
+        if (state.time === t) {
+          state.time = '';
+          showToast('已取消出門時間');
+        } else {
+          state.time = t;
+          showToast(`已選擇出門時間：${t}`);
+        }
+        state.confirmed = false;
+        saveState();
+        syncUI();
+      });
+      box.appendChild(btn);
+      timeButtons.push(btn);
+    });
+  }
+  buildTimeGroup('timeGridMorning', TIME_SLOTS.morning);
+  buildTimeGroup('timeGridMid', TIME_SLOTS.mid);
+  buildTimeGroup('timeGridNoon', TIME_SLOTS.noon);
+
+  document.getElementById('clearTimeBtn').addEventListener('click', () => {
+    state.time = '';
+    state.confirmed = false;
+    saveState();
+    syncUI();
+  });
+
+  // Pick-two logic
+  const pickList = document.getElementById('pickList');
+  const pickCount = document.getElementById('pickCount');
+  const pickFeedback = document.getElementById('pickFeedback');
+  const pickFeedbackText = document.getElementById('pickFeedbackText');
+
+  const pickedActs = () => ACTS.filter(a => Object.prototype.hasOwnProperty.call(state.picks, a.id));
+  const isActivityDone = () => {
+    const p = pickedActs();
+    return p.length === MAX_PICK && p.every(a => a.venues.length === 0 || state.picks[a.id]);
+  };
+  const activityLines = () => pickedActs().map(a => {
+    if (a.venues.length === 0) return a.title;
+    return state.picks[a.id] ? `${a.title}｜${state.picks[a.id]}` : `${a.title}（地點未選）`;
+  });
+
+  function renderPick() {
+    pickList.innerHTML = ACTS.map(a => {
+      const on = Object.prototype.hasOwnProperty.call(state.picks, a.id);
+      let html = `<div class="pick-item">
+        <button type="button" class="activity-choice${on ? ' selected' : ''}" data-pick="${a.id}">
+          <span class="pick-icon">${a.icon}</span>
+          <span class="choice-main">
+            <span class="choice-title">${escapeHtml(a.title)}</span>
+            <span class="choice-sub">${escapeHtml(a.sub)}</span>
+          </span>
+          <span class="choice-radio">✓</span>
+        </button>`;
+      if (on && a.venues.length > 1) {
+        const cur = state.picks[a.id];
+        html += `<div class="venue-row${cur ? '' : ' need'}"><div class="venue-label">${cur ? '地點' : '請選一個地點'}：</div><div class="quick-chips">` +
+          a.venues.map(v => `<button type="button" class="chip${cur === v ? ' active' : ''}" data-venue-act="${a.id}" data-venue="${escapeHtml(v)}">${escapeHtml(v)}</button>`).join('') +
+          `</div></div>`;
+      }
+      return html + '</div>';
+    }).join('');
+  }
+
+  pickList.addEventListener('click', e => {
+    const venueBtn = e.target.closest('[data-venue-act]');
+    if (venueBtn) {
+      state.picks[venueBtn.dataset.venueAct] = venueBtn.dataset.venue;
+      state.confirmed = false;
+      saveState();
+      syncUI();
+      return;
+    }
+    const btn = e.target.closest('[data-pick]');
+    if (!btn) return;
+    const a = ACTS.find(x => x.id === btn.dataset.pick);
+    if (Object.prototype.hasOwnProperty.call(state.picks, a.id)) {
+      delete state.picks[a.id];
+      showToast(`已取消：${a.title}`);
+    } else {
+      if (pickedActs().length >= MAX_PICK) {
+        showToast('最多選兩個，先取消一個再換吧～');
+        return;
+      }
+      state.picks[a.id] = a.venues.length === 1 ? a.venues[0] : '';
+      showToast(`已選：${a.title}`);
+    }
+    state.confirmed = false;
+    saveState();
+    syncUI();
+  });
+
+  // Market Input & Chips
+  marketInput.value = state.market;
+  marketInput.addEventListener('input', () => {
+    state.market = marketInput.value.trim();
+    state.confirmed = false;
+    saveState();
+    syncUI();
+  });
+  quickChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      const val = chip.dataset.market;
+      marketInput.value = val;
+      state.market = val;
+      state.confirmed = false;
+      saveState();
+      syncUI();
+      showToast(`已填入夜市：${val}`);
+    });
+  });
+
+  // Start Button
+  document.getElementById('startBtn').addEventListener('click', () => goTo(1));
+
+  // Navigation
+  function goTo(index) {
+    const target = Math.max(0, Math.min(TOTAL - 1, index));
+    if (target === state.step && slides[target].classList.contains('active')) return;
+    const isPrev = target < state.step;
+    slides.forEach((s, i) => {
+      s.classList.remove('active', 'dir-prev');
+      if (i === target) {
+        void s.offsetWidth; // restart animation cleanly
+        if (isPrev) s.classList.add('dir-prev');
+        s.classList.add('active');
+        const card = s.querySelector('.card');
+        if (card) card.scrollTop = 0;
+      }
+    });
+    state.step = target;
+    syncNav();
+    if (target === TOTAL - 1) syncSummary();
+  }
+
+  prevBtn.addEventListener('click', () => goTo(state.step - 1));
+  nextBtn.addEventListener('click', () => {
+    if (state.step < TOTAL - 1) {
+      goTo(state.step + 1);
+    } else {
+      goTo(0);
+    }
+  });
+
+  // Keyboard support
+  window.addEventListener('keydown', e => {
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') {
+      if (e.key === 'Enter' && state.step === 8) {
+        e.preventDefault();
+        marketInput.blur();
+        goTo(9);
+      }
+      return;
+    }
+    if (e.key === 'ArrowRight') goTo(state.step + 1);
+    if (e.key === 'ArrowLeft') goTo(state.step - 1);
+  });
+
+  // Touch Swipe support (mobile deck feel)
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let trackingTouch = false;
+
+  stage.addEventListener('touchstart', e => {
+    const target = e.target;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+      trackingTouch = false;
+      return;
+    }
+    if (e.touches.length === 1) {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      trackingTouch = true;
+    }
+  }, { passive: true });
+
+  stage.addEventListener('touchend', e => {
+    if (!trackingTouch || e.changedTouches.length !== 1) return;
+    trackingTouch = false;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.45) {
+      if (dx < 0 && state.step < TOTAL - 1) goTo(state.step + 1);
+      if (dx > 0 && state.step > 0) goTo(state.step - 1);
+    }
+  }, { passive: true });
+
+  // Build Invitation Copy Text
+  function buildInvitationText() {
+    return [
+      '🎄 12/19 聖誕出遊計畫 🎄',
+      '日期：2026 年 12 月 19 日（六）',
+      `出門時間：${state.time}`,
+      ...activityLines().map((l, i) => `活動 ${i + 1}：${l}`),
+      `晚上收尾：逛${state.market}，吃美食！`,
+      '',
+      '那就這樣約定啦！期待一起出去玩 ✨'
+    ].join('\n');
+  }
+
+  let latestInvitation = '';
+
+  // Auto-send result by email (FormSubmit, no backend needed)
+  const NOTIFY_EMAIL = 'Diego20040920@gmail.com';
+  let lastSentText = '';
+  async function sendResultEmail(text) {
+    if (text === lastSentText) return;
+    const status = document.getElementById('sendStatus');
+    status.textContent = '正在自動傳送給對方…';
+    try {
+      const res = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(NOTIFY_EMAIL), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          _subject: '🎄 12/19 聖誕邀約｜對方已回覆',
+          _template: 'box',
+          _captcha: 'false',
+          出門時間: state.time,
+          活動: activityLines().join('、'),
+          夜市: state.market,
+          完整內容: text
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === 'false' || data.success === false) throw new Error('send failed');
+      lastSentText = text;
+      status.textContent = '✓ 已自動傳送給對方囉！也可以再按下方複製。';
+    } catch (e) {
+      status.textContent = '自動傳送失敗，請按下方「複製邀約結果」再手動傳給對方。';
+    }
+  }
+
+  function syncNav() {
+    const num = String(state.step + 1).padStart(2, '0');
+    const tot = String(TOTAL).padStart(2, '0');
+    slideCountEl.textContent = `${num} / ${tot}`;
+    slideLabelEl.textContent = slides[state.step].dataset.label || '';
+    const pct = ((state.step + 1) / TOTAL) * 100;
+    progressFill.style.width = `${pct}%`;
+    progressBar.setAttribute('aria-valuenow', String(state.step + 1));
+
+    prevBtn.disabled = state.step === 0;
+    if (state.step === 0) {
+      nextBtn.textContent = '開始挑選 →';
+      swipeHint.textContent = '← 左右滑動翻頁 →';
+    } else if (state.step === TOTAL - 2) {
+      nextBtn.textContent = '前往確認 →';
+      swipeHint.textContent = '填完夜市即可確認';
+    } else if (state.step === TOTAL - 1) {
+      nextBtn.textContent = '回到封面 ↺';
+      swipeHint.textContent = '點上方圓點可跳頁';
+    } else {
+      nextBtn.textContent = '下一頁 →';
+      swipeHint.textContent = '← 左右滑動翻頁 →';
+    }
+
+    dotButtons.forEach((d, idx) => {
+      d.classList.toggle('active', idx === state.step);
+      let isFilled = false;
+      if (idx === 1 && state.time) isFilled = true;
+      if (idx >= 2 && idx <= 6) isFilled = Object.prototype.hasOwnProperty.call(state.picks, ACTS[idx - 2].id);
+      if (idx === 7 && isActivityDone()) isFilled = true;
+      if (idx === 8 && state.market) isFilled = true;
+      if (idx === 9 && state.time && isActivityDone() && state.market) isFilled = true;
+      d.classList.toggle('filled', isFilled);
+    });
+  }
+
+  function syncSummary() {
+    const sumTime = document.getElementById('sumTime');
+    const sumActivity = document.getElementById('sumActivity');
+    const sumMarket = document.getElementById('sumMarket');
+
+    if (state.time) {
+      sumTime.className = 'ticket-val';
+      sumTime.innerHTML = `${escapeHtml(state.time)} <button type="button" class="edit-btn" data-jump="1">修改</button>`;
+    } else {
+      sumTime.className = 'ticket-val missing';
+      sumTime.innerHTML = `尚未選擇 <button type="button" class="edit-btn warn" data-jump="1">去選擇</button>`;
+    }
+
+    if (pickedActs().length) {
+      const ok = isActivityDone();
+      sumActivity.className = 'ticket-val' + (ok ? '' : ' missing');
+      sumActivity.innerHTML = `<span class="act-list">${activityLines().map(l => `<span>${escapeHtml(l)}</span>`).join('')}</span> <button type="button" class="edit-btn${ok ? '' : ' warn'}" data-jump="7">${ok ? '修改' : '去補齊'}</button>`;
+    } else {
+      sumActivity.className = 'ticket-val missing';
+      sumActivity.innerHTML = `尚未選擇 <button type="button" class="edit-btn warn" data-jump="7">去挑選</button>`;
+    }
+
+    if (state.market) {
+      sumMarket.className = 'ticket-val';
+      sumMarket.innerHTML = `${escapeHtml(state.market)} <button type="button" class="edit-btn" data-jump="8">修改</button>`;
+    } else {
+      sumMarket.className = 'ticket-val missing';
+      sumMarket.innerHTML = `尚未填寫 <button type="button" class="edit-btn warn" data-jump="8">去填寫</button>`;
+    }
+
+    document.querySelectorAll('.edit-btn[data-jump]').forEach(btn => {
+      btn.addEventListener('click', () => goTo(Number(btn.dataset.jump)));
+    });
+
+    if (state.confirmed && state.time && isActivityDone() && state.market) {
+      latestInvitation = buildInvitationText();
+      copyPreview.textContent = latestInvitation;
+      resultBox.classList.add('show');
+    } else {
+      resultBox.classList.remove('show');
+    }
+    missingAlert.classList.remove('show');
+  }
+
+  function syncUI() {
+    // Time buttons
+    timeButtons.forEach(btn => {
+      btn.classList.toggle('selected', btn.dataset.time === state.time);
+    });
+    const tf = document.getElementById('timeFeedback');
+    const tft = document.getElementById('timeFeedbackText');
+    const ctb = document.getElementById('clearTimeBtn');
+    if (state.time) {
+      tf.classList.add('ok');
+      tft.textContent = `✓ 已決定 ${state.time} 出發！`;
+      ctb.hidden = false;
+    } else {
+      tf.classList.remove('ok');
+      tft.textContent = '尚未選擇出門時間（點一下就能選好）';
+      ctb.hidden = true;
+    }
+
+    // Pick-two slide
+    renderPick();
+    const n = pickedActs().length;
+    pickCount.textContent = `已選 ${n} / ${MAX_PICK}`;
+    if (isActivityDone()) {
+      pickFeedback.classList.add('ok');
+      pickFeedbackText.textContent = `✓ 已決定：${pickedActs().map(a => a.title).join('、')}`;
+    } else {
+      pickFeedback.classList.remove('ok');
+      if (n < MAX_PICK) pickFeedbackText.textContent = `還差 ${MAX_PICK - n} 個活動就選好囉`;
+      else pickFeedbackText.textContent = '還有活動的地點沒選喔（點開卡片下方挑一個）';
+    }
+
+    // Market count & quick chips
+    marketCount.textContent = `${marketInput.value.length} / 40`;
+    quickChips.forEach(chip => {
+      chip.classList.toggle('active', state.market === chip.dataset.market);
+    });
+
+    syncNav();
+    syncSummary();
+  }
+
+  // Confirm & Generate Copy
+  confirmBtn.addEventListener('click', () => {
+    const missing = [];
+    if (!state.time) missing.push('出門時間（第 02 頁）');
+    const np = pickedActs().length;
+    if (np < MAX_PICK) missing.push(`活動選擇（第 08 頁，還差 ${MAX_PICK - np} 個）`);
+    else if (!isActivityDone()) missing.push('活動地點（第 08 頁）');
+    if (!state.market) missing.push('想去的夜市（第 09 頁）');
+
+    if (missing.length) {
+      missingAlert.innerHTML = `還差一點點就完成囉！請先補齊：<strong>${missing.join('、')}</strong>（可以直接點上方對應項目的按鈕前往）。`;
+      missingAlert.classList.add('show');
+      resultBox.classList.remove('show');
+      showToast('還有項目尚未填寫喔');
+      return;
+    }
+
+    missingAlert.classList.remove('show');
+    state.confirmed = true;
+    latestInvitation = buildInvitationText();
+    copyPreview.textContent = latestInvitation;
+    copyBtn.textContent = '複製邀約結果';
+    copyBtn.classList.remove('copied');
+    document.getElementById('sendStatus').textContent = '';
+    resultBox.classList.add('show');
+    resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    launchConfetti();
+    showToast('行程已確認！✨');
+    sendResultEmail(latestInvitation);
+  });
+
+  // Copy handler
+  copyBtn.addEventListener('click', async () => {
+    if (!latestInvitation) return;
+    try {
+      await navigator.clipboard.writeText(latestInvitation);
+      copyBtn.textContent = '已複製！可以傳給朋友囉 ✓';
+      copyBtn.classList.add('copied');
+      showToast('已複製到剪貼簿 ✓');
+    } catch (err) {
+      const ta = document.createElement('textarea');
+      ta.value = latestInvitation;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        copyBtn.textContent = '已複製！可以傳給朋友囉 ✓';
+        copyBtn.classList.add('copied');
+        showToast('已複製到剪貼簿 ✓');
+      } catch (e2) {
+        showToast('請長按上方文字手動複製');
+      }
+      ta.remove();
+    }
+  });
+
+  // Reset handler
+  resetBtn.addEventListener('click', () => {
+    state.time = '';
+    state.picks = {};
+    state.market = '';
+    state.confirmed = false;
+    marketInput.value = '';
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    syncUI();
+    goTo(0);
+    showToast('已重設，可以重新挑選 ✨');
+  });
+
+  // Snowfall Canvas Animation
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const snowCanvas = document.getElementById('snowCanvas');
+  const sCtx = snowCanvas.getContext('2d');
+  let snowflakes = [];
+
+  function resizeCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    snowCanvas.width = window.innerWidth * dpr;
+    snowCanvas.height = window.innerHeight * dpr;
+    sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    confCanvas.width = window.innerWidth * dpr;
+    confCanvas.height = window.innerHeight * dpr;
+    cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function initSnow() {
+    const count = Math.min(54, Math.max(26, Math.floor(window.innerWidth / 22)));
+    snowflakes = Array.from({ length: count }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: 1.2 + Math.random() * 2.8,
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: 0.45 + Math.random() * 1.1,
+      wobble: Math.random() * Math.PI * 2,
+      alpha: 0.25 + Math.random() * 0.55
+    }));
+  }
+
+  function drawSnow() {
+    sCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    snowflakes.forEach(f => {
+      f.wobble += 0.015;
+      f.x += f.vx + Math.sin(f.wobble) * 0.28;
+      f.y += f.vy;
+      if (f.y > window.innerHeight + 8) {
+        f.y = -8;
+        f.x = Math.random() * window.innerWidth;
+      }
+      if (f.x < -10) f.x = window.innerWidth + 10;
+      if (f.x > window.innerWidth + 10) f.x = -10;
+      sCtx.beginPath();
+      sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      sCtx.fillStyle = `rgba(255,250,240,${f.alpha})`;
+      sCtx.fill();
+    });
+    if (!reduceMotion) requestAnimationFrame(drawSnow);
+  }
+
+  // Festive Confetti Burst on Confirmation
+  const confCanvas = document.getElementById('confettiCanvas');
+  const cCtx = confCanvas.getContext('2d');
+  let particles = [];
+  let confRunning = false;
+
+  function launchConfetti() {
+    if (reduceMotion) return;
+    const colors = ['#e8c77b', '#f7e5b4', '#c93842', '#267355', '#fff8ea'];
+    for (let i = 0; i < 68; i++) {
+      particles.push({
+        x: window.innerWidth * 0.5 + (Math.random() - 0.5) * 140,
+        y: window.innerHeight * 0.52,
+        vx: (Math.random() - 0.5) * 10,
+        vy: -5 - Math.random() * 8.5,
+        g: 0.22 + Math.random() * 0.1,
+        w: 5 + Math.random() * 6,
+        h: 4 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.28,
+        color: colors[i % colors.length],
+        life: 1
+      });
+    }
+    if (!confRunning) {
+      confRunning = true;
+      requestAnimationFrame(drawConfetti);
+    }
+  }
+
+  function drawConfetti() {
+    cCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    particles = particles.filter(p => p.life > 0 && p.y < window.innerHeight + 30);
+    particles.forEach(p => {
+      p.vy += p.g;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vrot;
+      p.life -= 0.012;
+      cCtx.save();
+      cCtx.translate(p.x, p.y);
+      cCtx.rotate(p.rot);
+      cCtx.globalAlpha = Math.max(0, p.life);
+      cCtx.fillStyle = p.color;
+      cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      cCtx.restore();
+    });
+    if (particles.length > 0) {
+      requestAnimationFrame(drawConfetti);
+    } else {
+      confRunning = false;
+      cCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+  }
+
+  window.addEventListener('resize', () => {
+    resizeCanvases();
+  });
+
+  // Boot
+  resizeCanvases();
+  initSnow();
+  if (!reduceMotion) drawSnow();
+  syncUI();
+})();
+</script>
+</body>
+</html>
